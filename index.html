@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KasiLeague — Township Soccer Platform</title>
+<meta name="description" content="Kasi tournament standings, fixtures, team profiles and stats. Vosloorus, Windmill Park, Villa Lisa and beyond."/>
+<meta name="theme-color" content="#1a8f3c"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0f0a;--surface:#0f160f;--surface2:#141f14;--surface3:#1a281a;
+  --border:#1e2e1e;--border2:#2a402a;
+  --green:#1a8f3c;--green2:#22b84e;--green3:#2ecc71;
+  --gold:#f1c40f;--red:#e74c3c;--amber:#f39c12;--blue:#3498db;
+  --text:#e8f5e8;--muted:#4a6b4a;--bright:#ffffff;
+  --mono:'IBM Plex Mono',monospace;--display:'Bebas Neue',sans-serif;--hero:'Syne',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--border2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes goalFlash{0%{background:var(--green)}50%{background:var(--green3)}100%{background:var(--green)}}
+
+/* ── NAV ── */
+nav{
+  background:var(--green);padding:0 16px;height:54px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;border-bottom:3px solid #000;
+}
+.nav-logo{font-family:var(--display);font-size:26px;color:#fff;letter-spacing:.04em;line-height:1}
+.nav-logo span{color:var(--gold)}
+.nav-logo small{color:rgba(255,255,255,.6);font-size:9px;letter-spacing:.15em;display:block;font-family:var(--mono)}
+.nav-live{display:flex;align-items:center;gap:6px;font-size:9px;color:#fff;letter-spacing:.15em}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
+
+/* ── TOURNAMENT TABS ── */
+.tournament-bar{
+  background:#000;padding:10px 16px;display:flex;gap:6px;
+  overflow-x:auto;border-bottom:2px solid var(--green);
+}
+.tournament-bar::-webkit-scrollbar{display:none}
+.t-tab{
+  flex-shrink:0;font-family:var(--display);font-size:14px;letter-spacing:.04em;
+  padding:8px 16px;background:var(--surface);border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;transition:all .2s;text-transform:uppercase;
+  border-bottom:2px solid transparent;
+}
+.t-tab.active{background:var(--green);color:#fff;border-color:var(--green);border-bottom-color:var(--gold)}
+.t-tab:hover:not(.active){border-color:var(--green);color:var(--text)}
+
+/* ── NAV TABS ── */
+.nav-tabs{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;
+}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{
+  flex:1;min-width:70px;padding:12px 8px;font-family:var(--mono);font-size:9px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;
+  transition:all .2s;text-align:center;
+}
+.nav-tab.active{color:var(--green3);border-bottom-color:var(--green3)}
+.nav-tab:hover:not(.active){color:var(--text)}
+
+/* ── MAIN ── */
+.view{display:none;animation:fadeUp .3s ease}
+.view.active{display:block}
+.main{max-width:700px;margin:0 auto;padding:16px}
+
+/* ── STANDINGS TABLE ── */
+.standings-wrap{overflow-x:auto;margin-top:16px}
+.section-title{
+  font-family:var(--display);font-size:22px;letter-spacing:.04em;
+  color:var(--green3);margin-bottom:12px;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title .dot{width:6px;height:6px;border-radius:50%;background:var(--green3);animation:pulse 2s infinite}
+table{width:100%;border-collapse:collapse;font-size:11px;min-width:420px}
+thead tr{background:var(--surface2);border-bottom:2px solid var(--green)}
+th{padding:10px 8px;text-align:left;font-size:8px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;font-weight:400}
+th.num{text-align:center}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer}
+tbody tr:hover{background:var(--surface2)}
+td{padding:10px 8px;color:var(--text)}
+td.num{text-align:center;color:var(--muted)}
+td.pts{text-align:center;font-weight:700;color:var(--gold);font-family:var(--display);font-size:16px}
+td.team-name{font-weight:700;color:var(--bright)}
+td.form span{
+  display:inline-block;width:16px;height:16px;border-radius:2px;
+  font-size:8px;line-height:16px;text-align:center;margin:0 1px;font-weight:700;
+}
+.form-w{background:var(--green);color:#fff}
+.form-d{background:var(--amber);color:#000}
+.form-l{background:var(--red);color:#fff}
+.pos-1{border-left:3px solid var(--gold)}
+.pos-2{border-left:3px solid #aaa}
+.pos-3{border-left:3px solid #cd7f32}
+.pos-rel{border-left:3px solid var(--red)}
+
+/* ── FIXTURES ── */
+.fixture-card{
+  background:var(--surface);border:1px solid var(--border);
+  padding:16px;margin-bottom:6px;transition:border-color .2s;
+}
+.fixture-card:hover{border-color:var(--green)}
+.fixture-date{font-size:8px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.fixture-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.fixture-team{font-family:var(--hero);font-size:13px;font-weight:700;color:var(--bright)}
+.fixture-team.away{text-align:right}
+.fixture-score{
+  font-family:var(--display);font-size:28px;color:var(--gold);
+  text-align:center;letter-spacing:.04em;background:var(--surface2);
+  padding:4px 12px;border:1px solid var(--border2);
+}
+.fixture-score.live{color:var(--red);animation:goalFlash 2s infinite}
+.fixture-meta{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.f-badge{font-size:8px;padding:2px 8px;letter-spacing:.1em;text-transform:uppercase}
+.badge-live{background:var(--red);color:#fff}
+.badge-done{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.badge-upcoming{background:var(--green);color:#fff}
+.fixture-venue{font-size:9px;color:var(--muted);margin-top:4px}
+.share-btn{
+  font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 12px;background:transparent;border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;transition:all .2s;margin-top:8px;
+}
+.share-btn:hover{border-color:var(--green);color:var(--green3)}
+
+/* ── TEAMS ── */
+.teams-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px}
+@media(max-width:400px){.teams-grid{grid-template-columns:1fr}}
+.team-card{
+  background:var(--surface);border:1px solid var(--border);padding:16px;
+  cursor:pointer;transition:all .2s;
+}
+.team-card:hover{border-color:var(--green);background:var(--surface2)}
+.team-badge{
+  width:48px;height:48px;border-radius:50%;background:var(--surface2);
+  border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:10px;
+}
+.team-name{font-family:var(--hero);font-size:13px;font-weight:700;color:var(--bright);margin-bottom:3px}
+.team-area{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.team-stats{display:flex;gap:10px}
+.t-stat{text-align:center}
+.t-stat-val{font-family:var(--display);font-size:20px;color:var(--green3)}
+.t-stat-label{font-size:7px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+
+/* ── TEAM DETAIL ── */
+.team-detail{display:none;padding:16px}
+.back-btn{
+  font-family:var(--mono);font-size:9px;letter-spacing:.15em;text-transform:uppercase;
+  padding:8px 14px;background:transparent;border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;margin-bottom:16px;transition:all .2s;
+}
+.back-btn:hover{border-color:var(--green);color:var(--green3)}
+.team-hero{background:var(--surface);border:1px solid var(--border);padding:20px;margin-bottom:6px}
+.team-hero-name{font-family:var(--display);font-size:40px;color:var(--bright);margin-bottom:4px}
+.team-hero-meta{font-size:10px;color:var(--muted);letter-spacing:.12em}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:6px}
+.stat-box{background:var(--surface);border:1px solid var(--border);padding:14px 10px;text-align:center}
+.stat-box-val{font-family:var(--display);font-size:32px;color:var(--green3)}
+.stat-box-label{font-size:8px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase}
+.squad-list{background:var(--surface);border:1px solid var(--border);padding:16px}
+.squad-title{font-family:var(--display);font-size:18px;color:var(--green3);margin-bottom:12px}
+.player-row{
+  display:flex;align-items:center;gap:10px;padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.player-row:last-child{border-bottom:none}
+.player-num{font-family:var(--display);font-size:22px;color:var(--muted);width:32px}
+.player-name{font-size:12px;color:var(--bright);flex:1}
+.player-pos{font-size:8px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.player-goals{font-size:11px;color:var(--gold)}
+
+/* ── STATS ── */
+.stats-section{margin-bottom:20px}
+.top-scorer-card{
+  background:var(--surface);border:1px solid var(--border);
+  padding:14px;margin-bottom:4px;display:flex;align-items:center;gap:12px;
+}
+.scorer-rank{font-family:var(--display);font-size:28px;color:var(--muted);width:32px}
+.scorer-rank.gold{color:var(--gold)}
+.scorer-info{flex:1}
+.scorer-name{font-size:12px;color:var(--bright);font-weight:700}
+.scorer-team{font-size:9px;color:var(--muted);letter-spacing:.1em}
+.scorer-goals{font-family:var(--display);font-size:32px;color:var(--gold)}
+.goals-label{font-size:8px;color:var(--muted);letter-spacing:.12em}
+
+/* ── ADD RESULT FORM ── */
+.form-card{background:var(--surface);border:1px solid var(--border);padding:20px;margin-bottom:6px}
+.form-title{font-family:var(--display);font-size:20px;color:var(--green3);margin-bottom:16px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:8px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:5px;display:block}
+.form-input,.form-select{
+  width:100%;background:var(--surface2);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  padding:10px 12px;outline:none;transition:border-color .2s;
+}
+.form-input:focus,.form-select:focus{border-color:var(--green)}
+.form-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.score-input{
+  width:60px;background:var(--surface2);border:2px solid var(--border2);
+  color:var(--gold);font-family:var(--display);font-size:32px;
+  padding:8px;text-align:center;outline:none;
+}
+.score-input:focus{border-color:var(--green)}
+.vs-label{font-family:var(--display);font-size:20px;color:var(--muted);text-align:center}
+.submit-btn{
+  width:100%;padding:14px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.18em;text-transform:uppercase;background:var(--green);
+  border:none;color:#fff;cursor:pointer;transition:background .2s;margin-top:8px;
+}
+.submit-btn:hover{background:var(--green2)}
+
+/* ── WHATSAPP SHARE ── */
+.wa-share{
+  display:block;width:100%;padding:12px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.15em;text-transform:uppercase;background:#25d366;
+  border:none;color:#fff;cursor:pointer;text-align:center;text-decoration:none;
+  margin-top:4px;transition:opacity .2s;
+}
+.wa-share:hover{opacity:.9}
+
+/* ── EMPTY ── */
+.empty-state{padding:40px;text-align:center;color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    Kasi<span>League</span>
+    <small>TOWNSHIP SOCCER PLATFORM · T⁴TECH</small>
+  </div>
+  <div class="nav-live">
+    <span class="live-dot"></span> LIVE
+  </div>
+</nav>
+
+<!-- TOURNAMENT TABS -->
+<div class="tournament-bar" id="tournamentBar"></div>
+
+<!-- VIEW TABS -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showView('standings',this)">⚽ Standings</button>
+  <button class="nav-tab" onclick="showView('fixtures',this)">📅 Fixtures</button>
+  <button class="nav-tab" onclick="showView('teams',this)">👕 Teams</button>
+  <button class="nav-tab" onclick="showView('stats',this)">📊 Stats</button>
+  <button class="nav-tab" onclick="showView('results',this)">➕ Add Result</button>
+</div>
+
+<!-- VIEWS -->
+<div class="view active" id="view-standings">
+  <div class="main">
+    <div class="section-title"><span class="dot"></span> <span id="standingsTitle">League Standings</span></div>
+    <div class="standings-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Team</th>
+            <th class="num">P</th>
+            <th class="num">W</th>
+            <th class="num">D</th>
+            <th class="num">L</th>
+            <th class="num">GF</th>
+            <th class="num">GA</th>
+            <th class="num">GD</th>
+            <th class="num">Pts</th>
+            <th>Form</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;font-size:9px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap">
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--gold);margin-right:4px"></span>Champion</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#aaa;margin-right:4px"></span>2nd Place</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#cd7f32;margin-right:4px"></span>3rd Place</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--red);margin-right:4px"></span>Relegation</span>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="view-fixtures">
+  <div class="main">
+    <div class="section-title"><span class="dot"></span> Fixtures & Results</div>
+    <div id="fixturesList"></div>
+  </div>
+</div>
+
+<div class="view" id="view-teams">
+  <div class="main" id="teamsMain">
+    <div class="section-title"><span class="dot"></span> Teams</div>
+    <div class="teams-grid" id="teamsGrid"></div>
+  </div>
+  <div class="team-detail" id="teamDetail"></div>
+</div>
+
+<div class="view" id="view-stats">
+  <div class="main">
+    <div class="section-title"><span class="dot"></span> Top Scorers</div>
+    <div id="topScorers"></div>
+    <div class="section-title" style="margin-top:24px"><span class="dot"></span> Tournament Stats</div>
+    <div id="tournamentStats"></div>
+  </div>
+</div>
+
+<div class="view" id="view-results">
+  <div class="main">
+    <div class="form-card">
+      <div class="form-title">Add Match Result</div>
+      <div class="form-group">
+        <label class="form-label">Tournament</label>
+        <select class="form-select" id="resultTournament"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Match Date</label>
+        <input class="form-input" type="date" id="resultDate"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teams & Score</label>
+        <div class="form-row">
+          <select class="form-select" id="resultHome"></select>
+          <div style="text-align:center">
+            <input class="score-input" type="number" id="homeScore" min="0" max="30" value="0"/>
+          </div>
+          <select class="form-select" id="resultAway"></select>
+        </div>
+        <div class="form-row" style="margin-top:6px">
+          <div></div>
+          <div style="text-align:center">
+            <input class="score-input" type="number" id="awayScore" min="0" max="30" value="0"/>
+          </div>
+          <div></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Venue</label>
+        <input class="form-input" type="text" id="resultVenue" placeholder="e.g. Windmill Park Ground 1"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Top Scorer (optional)</label>
+        <input class="form-input" type="text" id="resultScorer" placeholder="e.g. Sipho Dlamini x2"/>
+      </div>
+      <button class="submit-btn" onclick="addResult()">⚽ Submit Result</button>
+    </div>
+
+    <div class="form-card">
+      <div class="form-title">Register New Team</div>
+      <div class="form-group">
+        <label class="form-label">Team Name</label>
+        <input class="form-input" type="text" id="newTeamName" placeholder="e.g. Vosloorus United FC"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Area / Kasi</label>
+        <input class="form-input" type="text" id="newTeamArea" placeholder="e.g. Vosloorus Ext 12"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tournament</label>
+        <select class="form-select" id="newTeamTournament"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact (WhatsApp)</label>
+        <input class="form-input" type="tel" id="newTeamContact" placeholder="e.g. 071 234 5678"/>
+      </div>
+      <button class="submit-btn" onclick="registerTeam()">👕 Register Team</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const TOURNAMENTS = [
+  {
+    id:'vosloorus',
+    name:'Vosloorus FC League',
+    area:'Vosloorus',
+    season:'2026',
+    teams:[
+      {id:1,name:'Vosloorus United',area:'Vosloorus Ext 3',emoji:'🟢',p:8,w:6,d:1,l:1,gf:18,ga:7,form:['W','W','D','W','W']},
+      {id:2,name:'East Rand Strikers',area:'Vosloorus Ext 7',emoji:'🔵',p:8,w:5,d:2,l:1,gf:14,ga:8,form:['W','D','W','W','D']},
+      {id:3,name:'Boksburg Boys',area:'Boksburg',emoji:'🟡',p:8,w:4,d:2,l:2,gf:13,ga:10,form:['W','L','W','D','W']},
+      {id:4,name:'Katlehong Chiefs',area:'Katlehong',emoji:'🔴',p:8,w:4,d:1,l:3,gf:11,ga:11,form:['L','W','W','L','W']},
+      {id:5,name:'Thokoza Stars',area:'Thokoza',emoji:'⚪',p:8,w:3,d:2,l:3,gf:10,ga:12,form:['D','W','L','D','W']},
+      {id:6,name:'Alberton FC',area:'Alberton',emoji:'🟠',p:8,w:2,d:3,l:3,gf:9,ga:13,form:['D','L','D','W','D']},
+      {id:7,name:'Spruitview Rovers',area:'Spruitview',emoji:'🟣',p:8,w:2,d:1,l:5,gf:7,ga:15,form:['L','W','L','L','D']},
+      {id:8,name:'Duduza Dynamos',area:'Duduza',emoji:'⚫',p:8,w:1,d:0,l:7,gf:5,ga:21,form:['L','L','W','L','L']},
+    ],
+    fixtures:[
+      {id:1,home:'Vosloorus United',away:'Katlehong Chiefs',hScore:3,aScore:1,date:'2026-04-05',venue:'Vosloorus Stadium',status:'done',scorer:'Sipho Dlamini x2'},
+      {id:2,home:'East Rand Strikers',away:'Boksburg Boys',hScore:2,aScore:2,date:'2026-04-05',venue:'Vosloorus Ext 7 Ground',status:'done',scorer:'Thabo Nkosi'},
+      {id:3,home:'Thokoza Stars',away:'Alberton FC',hScore:1,aScore:0,date:'2026-04-06',venue:'Thokoza Ground',status:'upcoming',scorer:''},
+      {id:4,home:'Vosloorus United',away:'East Rand Strikers',hScore:null,aScore:null,date:'2026-04-12',venue:'Vosloorus Stadium',status:'upcoming',scorer:''},
+      {id:5,home:'Katlehong Chiefs',away:'Spruitview Rovers',hScore:null,aScore:null,date:'2026-04-13',venue:'Katlehong Ground',status:'upcoming',scorer:''},
+    ]
+  },
+  {
+    id:'windmill',
+    name:'Windmill Park Cup',
+    area:'Windmill Park',
+    season:'2026',
+    teams:[
+      {id:10,name:'Windmill Warriors',area:'Windmill Park',emoji:'🟢',p:6,w:5,d:0,l:1,gf:15,ga:5,form:['W','W','W','L','W']},
+      {id:11,name:'Boksburg United',area:'Boksburg',emoji:'🔵',p:6,w:4,d:1,l:1,gf:12,ga:6,form:['W','D','W','W','L']},
+      {id:12,name:'Benoni FC',area:'Benoni',emoji:'🟡',p:6,w:3,d:1,l:2,gf:9,ga:8,form:['W','L','D','W','W']},
+      {id:13,name:'Tsakane Boys',area:'Tsakane',emoji:'🔴',p:6,w:2,d:2,l:2,gf:8,ga:9,form:['D','W','L','D','W']},
+      {id:14,name:'Springs City',area:'Springs',emoji:'⚪',p:6,w:1,d:2,l:3,gf:6,ga:11,form:['L','D','W','L','D']},
+      {id:15,name:'Brakpan FC',area:'Brakpan',emoji:'🟠',p:6,w:0,d:2,l:4,gf:4,ga:15,form:['L','D','L','L','D']},
+    ],
+    fixtures:[
+      {id:10,home:'Windmill Warriors',away:'Boksburg United',hScore:2,aScore:1,date:'2026-04-04',venue:'Windmill Park',status:'done',scorer:'Kagiso Sithole'},
+      {id:11,home:'Benoni FC',away:'Tsakane Boys',hScore:1,aScore:1,date:'2026-04-04',venue:'Windmill Park',status:'done',scorer:''},
+      {id:12,home:'Windmill Warriors',away:'Benoni FC',hScore:null,aScore:null,date:'2026-04-11',venue:'Windmill Park',status:'upcoming',scorer:''},
+    ]
+  },
+  {
+    id:'villalisa',
+    name:'Villa Lisa Classic',
+    area:'Villa Lisa',
+    season:'2026',
+    teams:[
+      {id:20,name:'Villa Lisa FC',area:'Villa Lisa',emoji:'🟢',p:5,w:4,d:1,l:0,gf:12,ga:3,form:['W','W','D','W','W']},
+      {id:21,name:'Soweto Galaxy',area:'Soweto',emoji:'🔵',p:5,w:3,d:1,l:1,gf:10,ga:6,form:['W','D','W','L','W']},
+      {id:22,name:'Diepkloof United',area:'Diepkloof',emoji:'🟡',p:5,w:2,d:2,l:1,gf:8,ga:7,form:['D','W','D','W','L']},
+      {id:23,name:'Jabulani FC',area:'Jabulani',emoji:'🔴',p:5,w:2,d:0,l:3,gf:7,ga:9,form:['L','W','L','W','L']},
+      {id:24,name:'Dobsonville Stars',area:'Dobsonville',emoji:'⚪',p:5,w:1,d:1,l:3,gf:5,ga:11,form:['W','L','L','D','L']},
+      {id:25,name:'Naledi Rovers',area:'Naledi',emoji:'🟠',p:5,w:0,d:1,l:4,gf:3,ga:14,form:['L','L','L','D','L']},
+    ],
+    fixtures:[
+      {id:20,home:'Villa Lisa FC',away:'Soweto Galaxy',hScore:3,aScore:1,date:'2026-04-03',venue:'Villa Lisa Ground',status:'done',scorer:'Lerato Molefe x2'},
+      {id:21,home:'Diepkloof United',away:'Jabulani FC',hScore:2,aScore:0,date:'2026-04-03',venue:'Villa Lisa Ground',status:'done',scorer:'Bongani Khumalo'},
+      {id:22,home:'Villa Lisa FC',away:'Diepkloof United',hScore:null,aScore:null,date:'2026-04-10',venue:'Villa Lisa Ground',status:'upcoming',scorer:''},
+    ]
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let activeTournament = TOURNAMENTS[0];
+let activeView = 'standings';
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+function init() {
+  buildTournamentTabs();
+  buildResultForms();
+  renderAll();
+  // Set today's date
+  document.getElementById('resultDate').value = new Date().toISOString().split('T')[0];
+}
+
+function buildTournamentTabs() {
+  const bar = document.getElementById('tournamentBar');
+  bar.innerHTML = '';
+  TOURNAMENTS.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.className = 't-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = t.name;
+    btn.onclick = () => {
+      activeTournament = t;
+      document.querySelectorAll('.t-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderAll();
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function buildResultForms() {
+  // Tournament selects
+  ['resultTournament','newTeamTournament'].forEach(id => {
+    const sel = document.getElementById(id);
+    TOURNAMENTS.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      sel.appendChild(opt);
+    });
+  });
+  updateTeamSelects();
+}
+
+function updateTeamSelects() {
+  const t = TOURNAMENTS.find(t => t.id === document.getElementById('resultTournament').value) || TOURNAMENTS[0];
+  ['resultHome','resultAway'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    t.teams.forEach(team => {
+      const opt = document.createElement('option');
+      opt.value = team.name;
+      opt.textContent = team.emoji + ' ' + team.name;
+      sel.appendChild(opt);
+    });
+    if(id === 'resultAway' && t.teams.length > 1) sel.selectedIndex = 1;
+  });
+}
+
+document.getElementById('resultTournament').addEventListener('change', updateTeamSelects);
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────
+function renderAll() {
+  renderStandings();
+  renderFixtures();
+  renderTeams();
+  renderStats();
+}
+
+// ── STANDINGS ─────────────────────────────────────────────────────────────
+function renderStandings() {
+  document.getElementById('standingsTitle').textContent = activeTournament.name + ' — Standings';
+  const sorted = [...activeTournament.teams].sort((a, b) => {
+    const ptsA = a.w*3+a.d, ptsB = b.w*3+b.d;
+    if(ptsB !== ptsA) return ptsB - ptsA;
+    return (b.gf-b.ga) - (a.gf-a.ga);
+  });
+
+  const posClass = (i) => {
+    if(i===0) return 'pos-1';
+    if(i===1) return 'pos-2';
+    if(i===2) return 'pos-3';
+    if(i>=sorted.length-2) return 'pos-rel';
+    return '';
+  };
+
+  document.getElementById('standingsBody').innerHTML = sorted.map((t, i) => `
+    <tr class="${posClass(i)}" onclick="showTeamDetail(${t.id})">
+      <td class="num" style="color:${i<3?'var(--gold)':'var(--muted)'};font-weight:700">${i+1}</td>
+      <td class="team-name">${t.emoji} ${t.name}</td>
+      <td class="num">${t.p}</td>
+      <td class="num">${t.w}</td>
+      <td class="num">${t.d}</td>
+      <td class="num">${t.l}</td>
+      <td class="num">${t.gf}</td>
+      <td class="num">${t.ga}</td>
+      <td class="num" style="color:${t.gf-t.ga>0?'var(--green3)':t.gf-t.ga<0?'var(--red)':'var(--muted)'}">${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td>
+      <td class="pts">${t.w*3+t.d}</td>
+      <td class="form">${(t.form||[]).map(f=>`<span class="form-${f.toLowerCase()}">${f}</span>`).join('')}</td>
+    </tr>
+  `).join('');
+}
+
+// ── FIXTURES ──────────────────────────────────────────────────────────────
+function renderFixtures() {
+  const fixtures = activeTournament.fixtures;
+  document.getElementById('fixturesList').innerHTML = fixtures.map(f => `
+    <div class="fixture-card">
+      <div class="fixture-date">📅 ${formatDate(f.date)} · ${f.venue}</div>
+      <div class="fixture-teams">
+        <div class="fixture-team">${f.home}</div>
+        <div class="fixture-score ${f.status==='live'?'live':''}">
+          ${f.status==='upcoming' ? 'vs' : `${f.hScore} – ${f.aScore}`}
+        </div>
+        <div class="fixture-team away">${f.away}</div>
+      </div>
+      <div class="fixture-meta">
+        <span class="f-badge badge-${f.status}">${f.status.toUpperCase()}</span>
+        ${f.scorer ? `<span class="f-badge badge-done">⚽ ${f.scorer}</span>` : ''}
+      </div>
+      ${f.status==='done' ? `
+        <button class="share-btn" onclick="shareResult('${f.home}',${f.hScore},'${f.away}',${f.aScore},'${activeTournament.name}')">
+          💬 Share on WhatsApp
+        </button>` : ''}
+    </div>
+  `).join('');
+}
+
+function formatDate(d) {
+  const date = new Date(d);
+  return date.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+
+// ── TEAMS ─────────────────────────────────────────────────────────────────
+function renderTeams() {
+  const sorted = [...activeTournament.teams].sort((a,b)=>(b.w*3+b.d)-(a.w*3+a.d));
+  document.getElementById('teamsGrid').innerHTML = sorted.map(t => `
+    <div class="team-card" onclick="showTeamDetail(${t.id})">
+      <div class="team-badge">${t.emoji}</div>
+      <div class="team-name">${t.name}</div>
+      <div class="team-area">${t.area}</div>
+      <div class="team-stats">
+        <div class="t-stat"><div class="t-stat-val">${t.w*3+t.d}</div><div class="t-stat-label">Pts</div></div>
+        <div class="t-stat"><div class="t-stat-val">${t.w}</div><div class="t-stat-label">Wins</div></div>
+        <div class="t-stat"><div class="t-stat-val">${t.gf}</div><div class="t-stat-label">Goals</div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showTeamDetail(teamId) {
+  const team = activeTournament.teams.find(t => t.id === teamId);
+  if(!team) return;
+
+  const sorted = [...activeTournament.teams].sort((a,b)=>(b.w*3+b.d)-(a.w*3+a.d));
+  const pos = sorted.findIndex(t=>t.id===teamId)+1;
+
+  document.getElementById('teamsMain').style.display = 'none';
+  const detail = document.getElementById('teamDetail');
+  detail.style.display = 'block';
+  detail.innerHTML = `
+    <button class="back-btn" onclick="backToTeams()">← Back to Teams</button>
+    <div class="team-hero">
+      <div style="font-size:40px;margin-bottom:8px">${team.emoji}</div>
+      <div class="team-hero-name">${team.name}</div>
+      <div class="team-hero-meta">${team.area} · Position #${pos} · ${activeTournament.name}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-box-val">${team.w*3+team.d}</div><div class="stat-box-label">Points</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.w}</div><div class="stat-box-label">Wins</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.d}</div><div class="stat-box-label">Draws</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.l}</div><div class="stat-box-label">Losses</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.gf}</div><div class="stat-box-label">Goals For</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.ga}</div><div class="stat-box-label">Goals Against</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.gf-team.ga>0?'+':''}${team.gf-team.ga}</div><div class="stat-box-label">Goal Diff</div></div>
+      <div class="stat-box"><div class="stat-box-val">${team.p}</div><div class="stat-box-label">Played</div></div>
+    </div>
+    <div class="squad-list">
+      <div class="squad-title">⚽ Recent Form</div>
+      <div style="display:flex;gap:6px;margin-bottom:16px">
+        ${(team.form||[]).map(f=>`<span class="form-${f.toLowerCase()}" style="width:28px;height:28px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${f}</span>`).join('')}
+      </div>
+      <div class="squad-title">📅 Team Fixtures</div>
+      ${activeTournament.fixtures.filter(f=>f.home===team.name||f.away===team.name).map(f=>`
+        <div class="player-row">
+          <div style="flex:1;font-size:11px">
+            <span style="color:${f.home===team.name?'var(--green3)':'var(--muted)'}">${f.home}</span>
+            <span style="color:var(--gold);margin:0 6px">${f.status==='upcoming'?'vs':`${f.hScore}–${f.aScore}`}</span>
+            <span style="color:${f.away===team.name?'var(--green3)':'var(--muted)'}">${f.away}</span>
+          </div>
+          <span class="f-badge badge-${f.status}" style="font-size:7px;padding:2px 6px">${f.status}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function backToTeams() {
+  document.getElementById('teamsMain').style.display = 'block';
+  document.getElementById('teamDetail').style.display = 'none';
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+function renderStats() {
+  // Build top scorers from fixtures
+  const scorerMap = {};
+  activeTournament.fixtures.filter(f=>f.scorer&&f.status==='done').forEach(f => {
+    const parts = f.scorer.split(' x');
+    const name = parts[0].trim();
+    const goals = parseInt(parts[1])||1;
+    if(!scorerMap[name]) scorerMap[name] = {name, goals:0, team: f.home};
+    scorerMap[name].goals += goals;
+  });
+
+  const scorers = Object.values(scorerMap).sort((a,b)=>b.goals-a.goals);
+
+  document.getElementById('topScorers').innerHTML = scorers.length ? scorers.slice(0,10).map((s,i) => `
+    <div class="top-scorer-card">
+      <div class="scorer-rank ${i===0?'gold':''}">${i+1}</div>
+      <div class="scorer-info">
+        <div class="scorer-name">${s.name}</div>
+        <div class="scorer-team">${s.team}</div>
+      </div>
+      <div>
+        <div class="scorer-goals">${s.goals}</div>
+        <div class="goals-label">GOALS</div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty-state">No scorer data yet. Add match results to see stats.</div>';
+
+  // Tournament summary stats
+  const totalGoals = activeTournament.fixtures.filter(f=>f.status==='done').reduce((s,f)=>s+(f.hScore||0)+(f.aScore||0),0);
+  const played = activeTournament.fixtures.filter(f=>f.status==='done').length;
+  const upcoming = activeTournament.fixtures.filter(f=>f.status==='upcoming').length;
+
+  document.getElementById('tournamentStats').innerHTML = `
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-box-val">${activeTournament.teams.length}</div><div class="stat-box-label">Teams</div></div>
+      <div class="stat-box"><div class="stat-box-val">${played}</div><div class="stat-box-label">Played</div></div>
+      <div class="stat-box"><div class="stat-box-val">${totalGoals}</div><div class="stat-box-label">Goals</div></div>
+      <div class="stat-box"><div class="stat-box-val">${upcoming}</div><div class="stat-box-label">Upcoming</div></div>
+    </div>
+  `;
+}
+
+// ── ADD RESULT ────────────────────────────────────────────────────────────
+function addResult() {
+  const tId = document.getElementById('resultTournament').value;
+  const t = TOURNAMENTS.find(t=>t.id===tId);
+  if(!t) return;
+
+  const home = document.getElementById('resultHome').value;
+  const away = document.getElementById('resultAway').value;
+  const hScore = parseInt(document.getElementById('homeScore').value)||0;
+  const aScore = parseInt(document.getElementById('awayScore').value)||0;
+  const date = document.getElementById('resultDate').value;
+  const venue = document.getElementById('resultVenue').value||'TBA';
+  const scorer = document.getElementById('resultScorer').value||'';
+
+  if(home === away) { alert('Home and Away teams cannot be the same.'); return; }
+
+  // Add fixture
+  t.fixtures.unshift({
+    id: Date.now(), home, away, hScore, aScore, date, venue, status:'done', scorer
+  });
+
+  // Update team stats
+  const homeTeam = t.teams.find(te=>te.name===home);
+  const awayTeam = t.teams.find(te=>te.name===away);
+  if(homeTeam && awayTeam) {
+    homeTeam.p++; awayTeam.p++;
+    homeTeam.gf+=hScore; homeTeam.ga+=aScore;
+    awayTeam.gf+=aScore; awayTeam.ga+=hScore;
+    if(hScore>aScore){homeTeam.w++;awayTeam.l++;homeTeam.form.push('W');awayTeam.form.push('L');}
+    else if(aScore>hScore){awayTeam.w++;homeTeam.l++;awayTeam.form.push('W');homeTeam.form.push('L');}
+    else{homeTeam.d++;awayTeam.d++;homeTeam.form.push('D');awayTeam.form.push('D');}
+    // Keep form to last 5
+    if(homeTeam.form.length>5) homeTeam.form.shift();
+    if(awayTeam.form.length>5) awayTeam.form.shift();
+  }
+
+  activeTournament = t;
+  renderAll();
+  showView('fixtures', document.querySelectorAll('.nav-tab')[1]);
+  alert(`✅ Result added!\n${home} ${hScore} – ${aScore} ${away}`);
+}
+
+function registerTeam() {
+  const name = document.getElementById('newTeamName').value.trim();
+  const area = document.getElementById('newTeamArea').value.trim();
+  const tId = document.getElementById('newTeamTournament').value;
+  if(!name||!area){alert('Please fill in team name and area.');return;}
+  const t = TOURNAMENTS.find(t=>t.id===tId);
+  const emojis = ['🟢','🔵','🟡','🔴','⚪','🟠','🟣','⚫'];
+  t.teams.push({
+    id:Date.now(),name,area,emoji:emojis[t.teams.length%emojis.length],
+    p:0,w:0,d:0,l:0,gf:0,ga:0,form:[]
+  });
+  document.getElementById('newTeamName').value='';
+  document.getElementById('newTeamArea').value='';
+  alert(`✅ ${name} registered in ${t.name}!`);
+  updateTeamSelects();
+  renderAll();
+}
+
+// ── WHATSAPP SHARE ────────────────────────────────────────────────────────
+function shareResult(home, hScore, away, aScore, tournament) {
+  const winner = hScore>aScore?home:aScore>hScore?away:'Draw';
+  const msg = `⚽ *MATCH RESULT*\n\n🏆 ${tournament}\n\n${home} *${hScore} – ${aScore}* ${away}\n\n${hScore===aScore?'🤝 Draw!':winner+' win! 🎉'}\n\n_Powered by KasiLeague · T⁴Tech Solutions_`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ── VIEW SWITCHER ─────────────────────────────────────────────────────────
+function showView(id, btn) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  // Reset team detail when leaving teams view
+  if(id!=='teams'){
+    document.getElementById('teamsMain').style.display='block';
+    document.getElementById('teamDetail').style.display='none';
+  }
+}
+
+init();
+</script>
+</body>
+  </html>
